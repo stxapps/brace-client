@@ -104,6 +104,12 @@ class Landing extends React.PureComponent<any, any> {
       <React.Fragment>
         <TopBar rightPane={isUserSignedIn ? SHOW_BLANK : SHOW_SIGN_IN} />
         <div className={tailwind('mx-auto flow-root w-full max-w-6xl bg-white')}>
+          <aside aria-label="Bracemark, the successor to Brace.to" className={tailwind('px-4 pt-4 md:px-6 lg:px-8')}>
+            <div className={tailwind('rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 md:flex md:items-center md:justify-between')}>
+              <p className={tailwind('text-base text-gray-600 md:pr-6')}><span className={tailwind('font-medium text-gray-900')}>Bracemark is the successor to Brace.to</span>, made by the same team. It’s a new end-to-end encrypted bookmark manager, and it can <a className={tailwind('rounded-xs font-medium text-gray-900 underline focus:outline-none focus:ring')} href="https://bracemark.com/docs/import-from-brace-to" target="_blank" rel="noreferrer">import your links from Brace.to</a>. Brace.to still runs today.</p>
+              <a className={tailwind('mt-2 inline-block shrink-0 rounded-xs font-medium text-gray-900 underline focus:outline-none focus:ring md:mt-0')} href="https://bracemark.com" target="_blank" rel="noreferrer">Visit bracemark.com →</a>
+            </div>
+          </aside>
           <section className={tailwind('flex items-center px-4 pt-16 pb-4 md:px-6 lg:px-8 lg:pt-12')}>
             <div className={tailwind('w-full md:w-[55%] lg:pt-10')}>
               <Image className={tailwind('mx-auto w-11/12 max-w-sm object-contain md:hidden')} src={saveLinksToVisitLater} alt="Save links to visit later" priority={true} />
