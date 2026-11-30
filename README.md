@@ -1,6 +1,14 @@
 
 # Brace.to
 
+> [!NOTE]
+> **Bracemark is the successor to Brace.to**, made by the same team. It’s a new
+> end-to-end encrypted bookmark manager, open source (AGPL-3.0), and it can
+> [import your links from Brace.to](https://bracemark.com/docs/import-from-brace-to).
+> Brace.to still runs today.
+>
+> → [bracemark.com](https://bracemark.com) · [source on GitHub](https://github.com/stxapps/bracemark-monorepo) ⭐
+
 Your bookmark manager with privacy at heart. Brace.to helps you save links to everything and visit them later easily, anytime, on any of your devices. Powered by Stacks technology, all your saved links are encrypted, and only you can decrypt them and see the content inside.
 
 ## 🎨 Features
