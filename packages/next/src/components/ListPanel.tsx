@@ -15,6 +15,7 @@ import { useSafeAreaFrame, useTailwind } from '.';
 import ListLoadingContent from './ListLoadingContent';
 import ListItem from './ListItem';
 import EmptyContent from './EmptyContent';
+import { ClosureNotice } from './ClosureNotice';
 
 const ListPanel = (props) => {
 
@@ -151,6 +152,7 @@ const ListPanel = (props) => {
   return (
     <div style={style} className={tailwind('relative mx-auto max-w-6xl px-4 md:px-6 lg:px-8')}>
       <div className={tailwind('pt-6')}>
+        <ClosureNotice />
         {!Array.isArray(links) && renderLoading()}
         {(Array.isArray(links) && links.length === 0) && renderEmpty()}
         {(Array.isArray(links) && links.length > 0) && renderItems()}

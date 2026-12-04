@@ -19,6 +19,7 @@ import ListLoadingContentItem from './ListLoadingContentItem';
 import ListItem from './ListItem';
 import EmptyContent from './EmptyContent';
 import Text from './CustomText';
+import { ClosureNotice } from './ClosureNotice';
 
 const PANEL_HEAD = 'PANEL_HEAD';
 const PANEL_BODY = 'PANEL_BODY';
@@ -111,7 +112,9 @@ const ListPanel = (props) => {
       pt += toPx('1.5rem');
 
       return (
-        <View style={cache('LP_panelHead', { paddingTop: pt }, [safeAreaWidth])} />
+        <View style={cache('LP_panelHead', { paddingTop: pt }, [safeAreaWidth])}>
+          <ClosureNotice />
+        </View>
       );
     }
 

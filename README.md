@@ -1,11 +1,16 @@
 
 # Brace.to
 
-> [!NOTE]
+> [!IMPORTANT]
+> **Brace.to closes on 31 December 2027.** Brace.to no longer sells
+> subscriptions, and brace.to no longer creates new accounts. If you already use
+> Brace.to, it keeps working until then, and every extra feature is free. Then
+> sign-in and sync stop, and in January 2028 we delete everything you’ve stored
+> on our servers. [Read why we’re closing](https://medium.com/@stxapps/brace-to-and-justnote-close-at-the-end-of-2027-7a09d05a6b93).
+>
 > **Bracemark is the successor to Brace.to**, made by the same team. It’s a new
 > end-to-end encrypted bookmark manager, open source (AGPL-3.0), and it can
 > [import your links from Brace.to](https://bracemark.com/docs/import-from-brace-to).
-> Brace.to still runs today.
 >
 > → [bracemark.com](https://bracemark.com) · [source on GitHub](https://github.com/stxapps/bracemark-monorepo) ⭐
 

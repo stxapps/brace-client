@@ -22,6 +22,7 @@ import CardLoadingContentItem from './CardLoadingContentItem';
 import CardItem from './CardItem';
 import EmptyContent from './EmptyContent';
 import Text from './CustomText';
+import { ClosureNotice } from './ClosureNotice';
 
 const PANEL_HEAD = 'PANEL_HEAD';
 const PANEL_BODY = 'PANEL_BODY';
@@ -203,7 +204,11 @@ class CardPanel extends React.PureComponent<any, any> {
       }
 
       return (
-        <View style={cache('CP_panelHead', { paddingTop: pt }, [safeAreaWidth])} />
+        <View style={cache('CP_panelHead', { paddingTop: pt }, [safeAreaWidth])}>
+          <View style={tailwind('px-4 md:px-6 lg:px-8')}>
+            <ClosureNotice />
+          </View>
+        </View>
       );
     }
 

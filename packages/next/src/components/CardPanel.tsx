@@ -19,6 +19,7 @@ import { withTailwind } from '.';
 import CardLoadingContent from './CardLoadingContent';
 import CardItem from './CardItem';
 import EmptyContent from './EmptyContent';
+import { ClosureNotice } from './ClosureNotice';
 
 class CardPanel extends React.PureComponent<any, any> {
 
@@ -186,6 +187,7 @@ class CardPanel extends React.PureComponent<any, any> {
     return (
       <div style={style} className={tailwind('relative mx-auto max-w-6xl px-4 md:px-6 lg:px-8')}>
         <div className={tailwind('pt-6 md:pt-10')}>
+          <ClosureNotice />
           {!Array.isArray(links) && this.renderLoading()}
           {(Array.isArray(links) && links.length === 0) && this.renderEmtpy()}
           {(Array.isArray(links) && links.length > 0) && this.renderPanel()}

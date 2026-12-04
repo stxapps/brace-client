@@ -1,41 +1,25 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  View, TouchableWithoutFeedback, BackHandler, Animated, Linking,
+  View, TouchableOpacity, TouchableWithoutFeedback, BackHandler, Animated, Linking,
 } from 'react-native';
-import { WebView } from 'react-native-webview';
 
 import { useSelector, useDispatch } from '../store';
-import { updatePopup, updateStacksAccess, updateUserData } from '../actions';
-import {
-  DOMAIN_NAME, APP_NAME, APP_ICON_NAME, APP_SCOPES, SIGN_UP_POPUP, SIGN_IN_POPUP,
-} from '../types/const';
-import { splitOnFirst, escapeDoubleQuotes } from '../utils';
-import cache from '../utils/cache';
+import { updatePopup } from '../actions';
+import { SIGN_UP_POPUP, SIGN_IN_POPUP } from '../types/const';
 import { dialogFMV } from '../types/animConfigs';
 
-import { useSafeAreaFrame, useSafeAreaInsets, useTailwind } from '.';
-
-import stacksAccessSignUp from '../../stacks-access-sign-up';
+import { useSafeAreaInsets, useTailwind } from '.';
+import Text from './CustomText';
+import { CLOSURE_DATE, POST_URL } from './ClosureNotice';
 
 const SignUpPopup = () => {
 
-  // This height is different to state.window.height,
-  //   it's SafeAreaView's height so it takes insets and keyboard into account already.
-  // state.window.height is from Dimensions, need to manually calculate safe height.
-  const { height: safeAreaHeight } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const isShown = useSelector(state => state.display.isSignUpPopupShown);
-  const viewId = useSelector(state => state.stacksAccess.viewId);
-  const walletData = useSelector(state => state.stacksAccess.walletData);
   const [didCloseAnimEnd, setDidCloseAnimEnd] = useState(!isShown);
   const [derivedIsShown, setDerivedIsShown] = useState(isShown);
-  const [terminateCount, setTerminateCount] = useState(0);
   const popupAnim = useRef(new Animated.Value(0)).current;
   const popupBackHandler = useRef(null);
-  const webView = useRef(null);
-  const appIconUrl = useMemo(() => {
-    return DOMAIN_NAME + '/' + APP_ICON_NAME;
-  }, []);
   const dispatch = useDispatch();
   const tailwind = useTailwind();
 
@@ -47,61 +31,6 @@ const SignUpPopup = () => {
     onPopupCloseBtnClick();
     dispatch(updatePopup(SIGN_IN_POPUP, true));
   }, [onPopupCloseBtnClick, dispatch]);
-
-  const onGetSecretKeyBtnClick = useCallback((_viewId, _walletData) => {
-    dispatch(updateStacksAccess({ viewId: _viewId, walletData: _walletData }));
-  }, [dispatch]);
-
-  const onUpdateViewIdBtnClick = useCallback((_viewId) => {
-    dispatch(updateStacksAccess({ viewId: _viewId }));
-  }, [dispatch]);
-
-  const onBackedUpBtnClick = useCallback((data) => {
-    onPopupCloseBtnClick();
-    dispatch(updateUserData(data));
-  }, [onPopupCloseBtnClick, dispatch]);
-
-  const onMessage = useCallback(async (e) => {
-    const data = e.nativeEvent.data;
-    const [change, rest1] = splitOnFirst(data, ':');
-    const [to, value] = splitOnFirst(rest1, ':');
-
-    if (change === 'update' && to === 'signUpPopup' && value === 'false') {
-      onPopupCloseBtnClick();
-    } else if (change === 'update' && to === 'signInPopup' && value === 'true') {
-      onSignInBtnClick();
-    } else if (change === 'update' && to === 'viewId&walletData') {
-      const [_viewId, _walletData] = splitOnFirst(value, ':');
-      onGetSecretKeyBtnClick(_viewId, _walletData);
-    } else if (change === 'update' && to === 'viewId') {
-      onUpdateViewIdBtnClick(value);
-    } else if (change === 'update' && to === 'userData') {
-      onBackedUpBtnClick(JSON.parse(value));
-    } else if (change === 'editor' && to === 'isReady' && value === 'true') {
-      const escapedDomainName = escapeDoubleQuotes(DOMAIN_NAME);
-      const escapedAppName = escapeDoubleQuotes(APP_NAME);
-      const escapedAppIconUrl = escapeDoubleQuotes(appIconUrl);
-      const escapedAppScopes = escapeDoubleQuotes(APP_SCOPES.join(','));
-      const escapedViewId = escapeDoubleQuotes(viewId);
-      const escapedWalletData = escapeDoubleQuotes(walletData);
-      webView.current.injectJavaScript('window.StacksAccessSignUp.updateSignUpProps("' + escapedDomainName + '", "' + escapedAppName + '", "' + escapedAppIconUrl + '", "' + escapedAppScopes + '", "' + escapedViewId + '", "' + escapedWalletData + '"); true;');
-    } else throw new Error(`Invalid data: ${data}`);
-  }, [
-    appIconUrl, viewId, walletData, onPopupCloseBtnClick, onSignInBtnClick,
-    onGetSecretKeyBtnClick, onUpdateViewIdBtnClick, onBackedUpBtnClick,
-  ]);
-
-  const onShouldStartLoadWithRequest = useCallback((e) => {
-    if (e.url.slice(0, 4) === 'http') {
-      Linking.openURL(e.url);
-      return false;
-    }
-    return true;
-  }, []);
-
-  const onContentProcessDidTerminate = useCallback(() => {
-    setTerminateCount(c => c + 1);
-  }, []);
 
   const registerPopupBackHandler = useCallback((doRegister) => {
     if (doRegister) {
@@ -157,11 +86,6 @@ const SignUpPopup = () => {
     paddingLeft: insets.left, paddingRight: insets.right,
   };
 
-  // safeAreaHeight doesn't include status bar height, but minus it anyway.
-  const statusBarHeight = 24;
-  const appHeight = Math.max(safeAreaHeight - statusBarHeight, 128);
-  const panelHeight = Math.min(576 - 40, appHeight * 0.9);
-
   const popupStyle = {
     opacity: popupAnim,
     transform: [
@@ -178,8 +102,19 @@ const SignUpPopup = () => {
       </TouchableWithoutFeedback>
       <View style={tailwind('flex-1 items-center justify-center p-4')}>
         <Animated.View style={[tailwind('w-full max-w-sm overflow-hidden rounded-lg bg-white shadow-xl'), popupStyle]}>
-          <View style={{ height: panelHeight }}>
-            <WebView key={`SUP_webView_key_${terminateCount}`} ref={webView} style={tailwind('flex-1')} source={cache('SUP_webView_source', { baseUrl: '', html: stacksAccessSignUp })} originWhitelist={cache('SUP_webView_originWhitelist', ['*'])} onMessage={onMessage} keyboardDisplayRequiresUserAction={false} hideKeyboardAccessoryView={true} textZoom={100} androidLayerType="hardware" onShouldStartLoadWithRequest={onShouldStartLoadWithRequest} onContentProcessDidTerminate={onContentProcessDidTerminate} onRenderProcessGone={onContentProcessDidTerminate} />
+          {/* Sign-up closed: Brace.to closes on 31 December 2027. */}
+          <View style={tailwind('px-4 pt-5 pb-4 sm:p-6')}>
+            <Text style={tailwind('text-lg font-medium leading-6 text-gray-900')}>Sign-ups have closed</Text>
+            <Text style={tailwind('mt-3 text-base font-normal leading-6.5 text-gray-500')}>Brace.to closes on {CLOSURE_DATE}, so we no longer create new accounts. If you already have an account, you can still sign in and use Brace.to until then. <Text onPress={() => Linking.openURL(POST_URL)} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline')} accessibilityRole="link">Read why we’re closing</Text>.</Text>
+            <Text style={tailwind('mt-3 text-base font-normal leading-6.5 text-gray-500')}>Looking for a bookmark manager? <Text onPress={() => Linking.openURL('https://bracemark.com')} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline')} accessibilityRole="link">Bracemark</Text> is the successor to Brace.to, made by the same team.</Text>
+            <View style={tailwind('mt-5 flex-row justify-end sm:mt-6')}>
+              <TouchableOpacity onPress={onPopupCloseBtnClick} style={tailwind('rounded-md px-3 py-2')}>
+                <Text style={tailwind('text-sm font-medium text-gray-500')}>Close</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={onSignInBtnClick} style={tailwind('ml-3 rounded-md bg-gray-800 px-4 py-2')}>
+                <Text style={tailwind('text-sm font-medium text-white')}>Sign in</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </Animated.View>
       </View>

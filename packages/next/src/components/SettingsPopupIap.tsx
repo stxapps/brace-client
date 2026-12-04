@@ -2,23 +2,22 @@ import React, { useEffect, useRef } from 'react';
 
 import { useSelector, useDispatch } from '../store';
 import {
-  initIapConnectionAndGetProducts, requestPurchase, restorePurchases, refreshPurchases,
-  retryVerifyPurchase, updateIapPublicKey, updateIapPurchaseStatus,
-  updateIapRestoreStatus, updateIapRefreshStatus,
+  restorePurchases, refreshPurchases, updateIapPublicKey, updateIapRestoreStatus,
+  updateIapRefreshStatus,
 } from '../actions/iap';
 import {
-  GET_PRODUCTS_ROLLBACK, REQUEST_PURCHASE, RESTORE_PURCHASES, REFRESH_PURCHASES,
-  REFRESH_PURCHASES_COMMIT, REFRESH_PURCHASES_ROLLBACK,
+  RESTORE_PURCHASES, REFRESH_PURCHASES, REFRESH_PURCHASES_COMMIT,
+  REFRESH_PURCHASES_ROLLBACK,
 } from '../types/actionTypes';
 import {
-  HASH_LANDING_MOBILE, HASH_TERMS, HASH_PRIVACY, HASH_SUPPORT, VALID, INVALID, UNKNOWN,
-  ERROR, ACTIVE, NO_RENEW, GRACE, ON_HOLD, PAUSED, APPSTORE, PLAYSTORE, PADDLE,
-  MD_WIDTH,
+  HASH_LANDING_MOBILE, HASH_SUPPORT, VALID, ACTIVE, NO_RENEW, GRACE, ON_HOLD, PAUSED,
+  APPSTORE, PLAYSTORE, PADDLE, MD_WIDTH,
 } from '../types/const';
-import { getValidProduct, getValidPurchase } from '../selectors';
+import { getValidPurchase } from '../selectors';
 import { getFormattedDate, isString, toPx } from '../utils';
 
 import { useSafeAreaFrame, useTailwind } from '.';
+import { CLOSURE_DATE, IMPORT_GUIDE_URL } from './ClosureNotice';
 
 const InnerSettingsPopupIap = (props) => {
 
@@ -40,213 +39,17 @@ const InnerSettingsPopupIap = (props) => {
 };
 
 const IapHome = (props) => {
+  // Brace.to closes on 31 December 2027: no new subscriptions, and every extra
+  //   feature is free. Restore stays for anyone who wants a purchase on record.
   const { onToRestoreIapViewBtnClick } = props;
-  const publicKey = useSelector(state => state.iap.publicKey);
-  const productStatus = useSelector(state => state.iap.productStatus);
-  const canMakePayments = useSelector(state => state.iap.canMakePayments);
-  const product = useSelector(state => getValidProduct(state));
-  const purchaseStatus = useSelector(state => state.iap.purchaseStatus);
-  const didClick = useRef(false);
-  const dispatch = useDispatch();
   const tailwind = useTailwind();
-
-  // To make sure useEffect is componentWillUnmount
-  const purchaseStatusRef = useRef(purchaseStatus);
-  const dispatchRef = useRef(dispatch);
-
-  const onRequestBtnClick = () => {
-    if (didClick.current) return;
-    dispatch(requestPurchase(product));
-    didClick.current = true;
-  };
-
-  const onRetryGetProductsBtnClick = () => {
-    if (didClick.current) return;
-    dispatch(initIapConnectionAndGetProducts(true));
-    didClick.current = true;
-  };
-
-  const onRetryRequestPurchaseBtnClick = () => {
-    if (didClick.current) return;
-    dispatch(initIapConnectionAndGetProducts(true));
-    didClick.current = true;
-  };
-
-  const onRetryVerifyPurchaseBtnClick = () => {
-    if (didClick.current) return;
-    dispatch(retryVerifyPurchase());
-    didClick.current = true;
-  };
-
-  useEffect(() => {
-    if (!publicKey) dispatch(updateIapPublicKey());
-  }, [publicKey, dispatch]);
-
-  useEffect(() => {
-    dispatch(initIapConnectionAndGetProducts());
-  }, [dispatch]);
-
-  useEffect(() => {
-    didClick.current = false;
-  }, [product, canMakePayments, purchaseStatus, productStatus]);
-
-  useEffect(() => {
-    purchaseStatusRef.current = purchaseStatus;
-    dispatchRef.current = dispatch;
-  }, [purchaseStatus, dispatch]);
-
-  useEffect(() => {
-    return () => {
-      if (![null, REQUEST_PURCHASE].includes(purchaseStatusRef.current)) {
-        dispatchRef.current(updateIapPurchaseStatus(null, null));
-      }
-    };
-  }, []);
-
-  let publicKeyText = (
-    <div className={tailwind('flex-shrink flex-grow pt-1 sm:pl-3')}>
-      <div className={tailwind('ball-clip-rotate blk:ball-clip-rotate-blk')}>
-        <div />
-      </div>
-    </div>
-  );
-  if (publicKey) {
-    publicKeyText = (
-      <p className={tailwind('flex-shrink flex-grow break-all pt-1 text-base text-gray-500 blk:text-gray-400 sm:pt-0 sm:pl-3')}>{publicKey}</p>
-    );
-  }
-
-  let actionPanel;
-  if (product && canMakePayments) {
-    if (purchaseStatus === null) {
-      actionPanel = (
-        <button onClick={onRequestBtnClick} type="button" className={tailwind('mt-6 block rounded-full border border-gray-400 bg-white px-3.5 py-1.5 text-sm text-gray-500 hover:border-gray-500 hover:text-gray-600 focus:outline-none focus:ring blk:border-gray-400 blk:bg-gray-900 blk:text-gray-300 blk:hover:border-gray-300 blk:hover:text-gray-200')}>
-          Subscribe for {product.localizedPrice} / year
-        </button>
-      );
-    } else if (purchaseStatus === REQUEST_PURCHASE) {
-      actionPanel = (
-        <div className={tailwind('mt-6 flex items-center')}>
-          <div className={tailwind('ball-clip-rotate blk:ball-clip-rotate-blk')}>
-            <div />
-          </div>
-          <p className={tailwind('ml-1 text-base text-gray-500 blk:text-gray-400')}>Subscribing...</p>
-        </div>
-      );
-    } else if ([INVALID, UNKNOWN, ERROR].includes(purchaseStatus)) {
-      // got rawPurchase, can retry to verify
-      actionPanel = (
-        <div className={tailwind('mt-6')}>
-          <div className={tailwind('flex items-center')}>
-            <svg className={tailwind('w-5 flex-shrink-0 flex-grow-0 text-red-500 blk:text-red-500')} viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-              <path fillRule="evenodd" clipRule="evenodd" d="M18 10C18 14.4183 14.4183 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10ZM11 14C11 14.5523 10.5523 15 10 15C9.44772 15 9 14.5523 9 14C9 13.4477 9.44772 13 10 13C10.5523 13 11 13.4477 11 14ZM10 5C9.44772 5 9 5.44772 9 6V10C9 10.5523 9.44772 11 10 11C10.5523 11 11 10.5523 11 10V6C11 5.44772 10.5523 5 10 5Z" />
-            </svg>
-            <p className={tailwind('ml-1 flex-shrink flex-grow text-base text-red-600 blk:text-red-500')}>Unable to verify the purchase</p>
-          </div>
-          <p className={tailwind('mt-6 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>Please wait a moment and <button onClick={onRetryVerifyPurchaseBtnClick} className={tailwind('inline rounded underline hover:text-gray-700 focus:outline-none focus:ring blk:hover:text-gray-200')}>try again</button>.</p>
-          <p className={tailwind('mt-6 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>If the problem persists, please <a className={tailwind('rounded underline hover:text-gray-700 focus:outline-none focus:ring blk:hover:text-gray-200')} href={'/' + HASH_SUPPORT} target="_blank" rel="noreferrer">contact us</a> with your app public key below and the order ID in your order confirmation email.</p>
-          <div className={tailwind('mt-6 flex flex-col sm:flex-row')}>
-            <p className={tailwind('flex-shrink-0 flex-grow-0 text-base text-gray-500 blk:text-gray-400')}>App public key:</p>
-            {publicKeyText}
-          </div>
-        </div>
-      );
-    } else {
-      // have nothing, can retry by re-init iap connection and re-purchase
-      actionPanel = (
-        <div className={tailwind('mt-6')}>
-          <div className={tailwind('flex items-center')}>
-            <svg className={tailwind('w-5 flex-shrink-0 flex-grow-0 text-red-500 blk:text-red-500')} viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-              <path fillRule="evenodd" clipRule="evenodd" d="M18 10C18 14.4183 14.4183 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10ZM11 14C11 14.5523 10.5523 15 10 15C9.44772 15 9 14.5523 9 14C9 13.4477 9.44772 13 10 13C10.5523 13 11 13.4477 11 14ZM10 5C9.44772 5 9 5.44772 9 6V10C9 10.5523 9.44772 11 10 11C10.5523 11 11 10.5523 11 10V6C11 5.44772 10.5523 5 10 5Z" />
-            </svg>
-            <p className={tailwind('ml-1 flex-shrink flex-grow text-base text-red-600 blk:text-red-500')}>Oops..., something went wrong!</p>
-          </div>
-          <p className={tailwind('mt-6 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>Please wait a moment and <button onClick={onRetryRequestPurchaseBtnClick} className={tailwind('inline rounded underline hover:text-gray-700 focus:outline-none focus:ring blk:hover:text-gray-200')}>try again</button>.</p>
-          <p className={tailwind('mt-6 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>If the problem persists, please <a className={tailwind('rounded underline hover:text-gray-700 focus:outline-none focus:ring blk:hover:text-gray-200')} href={'/' + HASH_SUPPORT} target="_blank" rel="noreferrer">contact us</a>.</p>
-        </div>
-      );
-    }
-  } else if (canMakePayments === false) {
-    actionPanel = (
-      <div className={tailwind('mt-6')}>
-        <div className={tailwind('flex items-center')}>
-          <svg className={tailwind('w-5 flex-shrink-0 flex-grow-0 text-gray-400 blk:text-gray-500')} viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-            <path fillRule="evenodd" clipRule="evenodd" d="M18 10C18 14.4183 14.4183 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10ZM11 6C11 6.55228 10.5523 7 10 7C9.44772 7 9 6.55228 9 6C9 5.44772 9.44772 5 10 5C10.5523 5 11 5.44772 11 6ZM9 9C8.44772 9 8 9.44772 8 10C8 10.5523 8.44772 11 9 11V14C9 14.5523 9.44772 15 10 15H11C11.5523 15 12 14.5523 12 14C12 13.4477 11.5523 13 11 13V10C11 9.44772 10.5523 9 10 9H9Z" />
-          </svg>
-          <p className={tailwind('ml-1 flex-shrink flex-grow text-base text-gray-500 blk:text-gray-400')}>Cannot subscribe with the current setup of the App Store</p>
-        </div>
-      </div>
-    );
-  } else {
-    if (productStatus === GET_PRODUCTS_ROLLBACK) {
-      actionPanel = (
-        <div className={tailwind('mt-6')}>
-          <div className={tailwind('flex items-center')}>
-            <svg className={tailwind('w-5 flex-shrink-0 flex-grow-0 text-red-500 blk:text-red-500')} viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-              <path fillRule="evenodd" clipRule="evenodd" d="M18 10C18 14.4183 14.4183 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10ZM11 14C11 14.5523 10.5523 15 10 15C9.44772 15 9 14.5523 9 14C9 13.4477 9.44772 13 10 13C10.5523 13 11 13.4477 11 14ZM10 5C9.44772 5 9 5.44772 9 6V10C9 10.5523 9.44772 11 10 11C10.5523 11 11 10.5523 11 10V6C11 5.44772 10.5523 5 10 5Z" />
-            </svg>
-            <p className={tailwind('ml-1 flex-shrink flex-grow text-base text-red-600 blk:text-red-500')}>Oops..., unable to connect to the App Store</p>
-          </div>
-          <p className={tailwind('mt-6 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>Please wait a moment and <button onClick={onRetryGetProductsBtnClick} className={tailwind('inline rounded underline hover:text-gray-700 focus:outline-none focus:ring blk:hover:text-gray-200')}>try again</button>.</p>
-          <p className={tailwind('mt-6 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>If the problem persists, please <a className={tailwind('rounded underline hover:text-gray-700 focus:outline-none focus:ring blk:hover:text-gray-200')} href={'/' + HASH_SUPPORT} target="_blank" rel="noreferrer">contact us</a>.</p>
-        </div>
-      );
-    } else {
-      actionPanel = (
-        <div className={tailwind('mt-6 flex items-center border border-transparent py-1')}>
-          <div className={tailwind('ball-clip-rotate blk:ball-clip-rotate-blk')}>
-            <div />
-          </div>
-          <p className={tailwind('ml-1 text-base text-gray-500 blk:text-gray-400')}>Loading...</p>
-        </div>
-      );
-    }
-  }
 
   return (
     <div className={tailwind('mt-6 mb-4 md:mt-0')}>
-      <h4 className={tailwind('text-base font-medium leading-none text-gray-800 blk:text-gray-100')}>Purchase Subscription</h4>
-      <p className={tailwind('mt-4 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>Brace.to is free, and we offer a paid subscription for using extra features. It&apos;s our intention to never show advertisements, and we don&apos;t rent, sell, or share your information with other companies. Our optional paid subscription is the only way we make money.</p>
-      <p className={tailwind('mt-4 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>Please support us and unlock all extra features:</p>
-      <div className={tailwind('pt-3 lg:flex lg:justify-between lg:pt-5')}>
-        <div className={tailwind('flex')}>
-          <svg className={tailwind('h-6 w-5 flex-none text-green-600 blk:text-green-400')} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd"></path>
-          </svg>
-          <span className={tailwind('ml-3 font-medium text-gray-500 blk:text-gray-400')}>Tags</span>
-        </div>
-        <div className={tailwind('flex pt-2 lg:pt-0')}>
-          <svg className={tailwind('h-6 w-5 flex-none text-green-600 blk:text-green-400')} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd"></path>
-          </svg>
-          <span className={tailwind('ml-3 font-medium text-gray-500 blk:text-gray-400')}>Lock lists</span>
-        </div>
-        <div className={tailwind('flex pt-2 lg:pt-0')}>
-          <svg className={tailwind('h-6 w-5 flex-none text-green-600 blk:text-green-400')} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd"></path>
-          </svg>
-          <span className={tailwind('ml-3 font-medium text-gray-500 blk:text-gray-400')}>Change title & image</span>
-        </div>
-      </div>
-      <div className={tailwind('lg:flex lg:justify-evenly lg:pt-5')}>
-        <div className={tailwind('flex pt-2 lg:pt-0')}>
-          <span className={tailwind('hidden lg:inline')}>&nbsp;&nbsp;</span>
-          <svg className={tailwind('h-6 w-5 flex-none text-green-600 blk:text-green-400')} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd"></path>
-          </svg>
-          <span className={tailwind('ml-3 font-medium text-gray-500 blk:text-gray-400')}>Dark appearance</span>
-        </div>
-        <div className={tailwind('flex pt-2 lg:pt-0')}>
-          <svg className={tailwind('h-6 w-5 flex-none text-green-600 blk:text-green-400')} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd"></path>
-          </svg>
-          <span className={tailwind('ml-3 font-medium text-gray-500 blk:text-gray-400')}>Pin to the top&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-        </div>
-      </div>
-      <p className={tailwind('mt-6 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>Start with a 14-day free trial.</p>
-      {actionPanel}
-      <p className={tailwind('mt-6 text-sm leading-relaxed text-gray-400 blk:text-gray-500')}>By subscribing, you agree to our <a className={tailwind('rounded text-gray-500 underline hover:text-gray-700 focus:outline-none focus:ring blk:text-gray-400 blk:hover:text-gray-200')} href={'/' + HASH_TERMS} target="_blank" rel="noreferrer">Terms of Service</a> and <a className={tailwind('rounded text-gray-500 underline hover:text-gray-700 focus:outline-none focus:ring blk:text-gray-400 blk:hover:text-gray-200')} href={'/' + HASH_PRIVACY} target="_blank" rel="noreferrer">Privacy Policy</a>. Only one free trial per user; the payment processing service&apos;s Terms and Conditions apply.</p>
-      <p className={tailwind('mt-4 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>If you&apos;ve completed the payment or already purchased the subscription, try <button onClick={onToRestoreIapViewBtnClick} className={tailwind('rounded underline hover:text-gray-700 focus:outline-none focus:ring blk:hover:text-gray-200')}>Restore purchases</button>.</p>
+      <h4 className={tailwind('text-base font-medium leading-none text-gray-800 blk:text-gray-100')}>Every extra feature is free</h4>
+      <p className={tailwind('mt-4 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>Brace.to closes on {CLOSURE_DATE}, so we no longer sell subscriptions. Until then, every extra feature is free for everyone: tags, lock lists, change title & image, dark appearance, and pin to the top.</p>
+      <p className={tailwind('mt-4 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>To keep your links, export them in Settings → Data → Export All Data, and <a className={tailwind('rounded underline hover:text-gray-700 focus:outline-none focus:ring blk:hover:text-gray-200')} href={IMPORT_GUIDE_URL} target="_blank" rel="noreferrer">import the file into Bracemark</a>, the successor to Brace.to.</p>
+      <p className={tailwind('mt-4 text-base leading-relaxed text-gray-500 blk:text-gray-400')}>If you&apos;ve purchased a subscription, you can still <button onClick={onToRestoreIapViewBtnClick} className={tailwind('rounded underline hover:text-gray-700 focus:outline-none focus:ring blk:hover:text-gray-200')}>Restore purchases</button>.</p>
     </div>
   );
 };

@@ -5,24 +5,23 @@ import { Circle } from 'react-native-animated-spinkit';
 
 import { useSelector, useDispatch } from '../store';
 import {
-  initIapConnectionAndGetProducts, requestPurchase, restorePurchases, refreshPurchases,
-  retryVerifyPurchase, updateIapPublicKey, updateIapPurchaseStatus,
-  updateIapRestoreStatus, updateIapRefreshStatus,
+  initIapConnectionAndGetProducts, restorePurchases, refreshPurchases,
+  updateIapPublicKey, updateIapRestoreStatus, updateIapRefreshStatus,
 } from '../actions/iap';
 import {
-  GET_PRODUCTS_ROLLBACK, REQUEST_PURCHASE, RESTORE_PURCHASES, REFRESH_PURCHASES,
-  REFRESH_PURCHASES_COMMIT, REFRESH_PURCHASES_ROLLBACK,
+  RESTORE_PURCHASES, REFRESH_PURCHASES, REFRESH_PURCHASES_COMMIT,
+  REFRESH_PURCHASES_ROLLBACK,
 } from '../types/actionTypes';
 import {
-  DOMAIN_NAME, HASH_TERMS, HASH_PRIVACY, HASH_SUPPORT, VALID, INVALID, UNKNOWN, ERROR,
-  ACTIVE, NO_RENEW, GRACE, ON_HOLD, PAUSED, APPSTORE, PLAYSTORE, PADDLE, MD_WIDTH,
-  BLK_MODE,
+  DOMAIN_NAME, HASH_SUPPORT, VALID, ACTIVE, NO_RENEW, GRACE, ON_HOLD, PAUSED, APPSTORE,
+  PLAYSTORE, PADDLE, MD_WIDTH, BLK_MODE,
 } from '../types/const';
-import { getValidProduct, getValidPurchase, getThemeMode } from '../selectors';
-import { getFormattedDate, isString, isFldStr, toPx } from '../utils';
+import { getValidPurchase, getThemeMode } from '../selectors';
+import { getFormattedDate, isString, toPx } from '../utils';
 
 import { useSafeAreaFrame, useTailwind } from '.';
 import Text from './CustomText';
+import { CLOSURE_DATE, IMPORT_GUIDE_URL } from './ClosureNotice';
 
 const InnerSettingsPopupIap = (props) => {
 
@@ -44,215 +43,24 @@ const InnerSettingsPopupIap = (props) => {
 };
 
 const IapHome = (props) => {
+  // Brace.to closes on 31 December 2027: no new subscriptions, and every extra
+  //   feature is free. Restore stays for anyone who wants a purchase on record.
   const { onToRestoreIapViewBtnClick } = props;
-  const publicKey = useSelector(state => state.iap.publicKey);
-  const productStatus = useSelector(state => state.iap.productStatus);
-  const canMakePayments = useSelector(state => state.iap.canMakePayments);
-  const product = useSelector(state => getValidProduct(state));
-  const purchaseStatus = useSelector(state => state.iap.purchaseStatus);
-  const themeMode = useSelector(state => getThemeMode(state));
-  const didClick = useRef(false);
   const dispatch = useDispatch();
   const tailwind = useTailwind();
 
-  // To make sure useEffect is componentWillUnmount
-  const purchaseStatusRef = useRef(purchaseStatus);
-  const dispatchRef = useRef(dispatch);
-
-  const onRequestBtnClick = () => {
-    if (didClick.current) return;
-    dispatch(requestPurchase(product));
-    didClick.current = true;
-  };
-
-  const onRetryGetProductsBtnClick = () => {
-    if (didClick.current) return;
-    dispatch(initIapConnectionAndGetProducts(true));
-    didClick.current = true;
-  };
-
-  const onRetryRequestPurchaseBtnClick = () => {
-    if (didClick.current) return;
-    dispatch(initIapConnectionAndGetProducts(true));
-    didClick.current = true;
-  };
-
-  const onRetryVerifyPurchaseBtnClick = () => {
-    if (didClick.current) return;
-    dispatch(retryVerifyPurchase());
-    didClick.current = true;
-  };
-
   useEffect(() => {
-    if (!publicKey) dispatch(updateIapPublicKey());
-  }, [publicKey, dispatch]);
-
-  useEffect(() => {
+    // Restore waits for this store connection (getPurchases in actions/iap),
+    //   so keep opening it here even though nothing is for sale.
     dispatch(initIapConnectionAndGetProducts());
   }, [dispatch]);
 
-  useEffect(() => {
-    didClick.current = false;
-  }, [product, canMakePayments, purchaseStatus, productStatus]);
-
-  useEffect(() => {
-    purchaseStatusRef.current = purchaseStatus;
-    dispatchRef.current = dispatch;
-  }, [purchaseStatus, dispatch]);
-
-  useEffect(() => {
-    return () => {
-      if (![null, REQUEST_PURCHASE].includes(purchaseStatusRef.current)) {
-        dispatchRef.current(updateIapPurchaseStatus(null, null));
-      }
-    };
-  }, []);
-
-  let publicKeyText = (
-    <View style={tailwind('flex-shrink flex-grow pt-1 sm:pl-3')}>
-      <Circle size={20} color={themeMode === BLK_MODE ? 'rgb(156, 163, 175)' : 'rgb(107, 114, 128)'} />
-    </View>
-  );
-  if (publicKey) {
-    publicKeyText = (
-      <View style={tailwind('flex-shrink flex-grow pt-1 sm:pt-0 sm:pl-3')}>
-        <Text style={tailwind('text-base font-normal text-gray-500 blk:text-gray-400')}>{publicKey}</Text>
-      </View>
-    );
-  }
-
-  let actionPanel;
-  if (product && canMakePayments) {
-    if (purchaseStatus === null) {
-      let price = product.localizedPrice;
-      if (!isFldStr(price)) price = product.displayPrice;
-
-      actionPanel = (
-        <View style={tailwind('mt-6 items-start justify-start')}>
-          <TouchableOpacity onPress={onRequestBtnClick} style={tailwind('rounded-full border border-gray-400 bg-white px-3.5 py-1.5 blk:border-gray-400 blk:bg-gray-900')}>
-            <Text style={tailwind('text-sm font-normal text-gray-500 blk:text-gray-300')}>Subscribe for {price} / year</Text>
-          </TouchableOpacity>
-        </View>
-      );
-    } else if (purchaseStatus === REQUEST_PURCHASE) {
-      actionPanel = (
-        <View style={tailwind('mt-6 flex-row items-start justify-start border border-transparent py-1')}>
-          <Circle size={20} color={themeMode === BLK_MODE ? 'rgb(156, 163, 175)' : 'rgb(107, 114, 128)'} />
-          <Text style={tailwind('ml-1 text-base font-normal text-gray-500 blk:text-gray-400')}>Subscribing...</Text>
-        </View>
-      );
-    } else if ([INVALID, UNKNOWN, ERROR].includes(purchaseStatus)) {
-      // got rawPurchase, can retry to verify
-      actionPanel = (
-        <View style={tailwind('mt-6')}>
-          <View style={tailwind('flex-row items-center')}>
-            <Svg style={tailwind('flex-shrink-0 flex-grow-0 font-normal text-red-500 blk:text-red-500')} width={20} height={20} viewBox="0 0 20 20" fill="currentColor">
-              <Path fillRule="evenodd" clipRule="evenodd" d="M18 10C18 14.4183 14.4183 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10ZM11 14C11 14.5523 10.5523 15 10 15C9.44772 15 9 14.5523 9 14C9 13.4477 9.44772 13 10 13C10.5523 13 11 13.4477 11 14ZM10 5C9.44772 5 9 5.44772 9 6V10C9 10.5523 9.44772 11 10 11C10.5523 11 11 10.5523 11 10V6C11 5.44772 10.5523 5 10 5Z" />
-            </Svg>
-            <Text style={tailwind('ml-1 flex-shrink flex-grow text-base font-normal text-red-600 blk:text-red-500')}>Unable to verify the purchase</Text>
-          </View>
-          <Text style={tailwind('mt-6 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>Please wait a moment and <Text onPress={onRetryVerifyPurchaseBtnClick} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')}>try again</Text>.</Text>
-          <Text style={tailwind('mt-6 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>If the problem persists, please <Text onPress={() => Linking.openURL(DOMAIN_NAME + '/' + HASH_SUPPORT)} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')}>contact us</Text> with your app public key below and the order ID in your order confirmation email.</Text>
-          <View style={tailwind('mt-6 sm:flex-row')}>
-            <Text style={tailwind('flex-shrink-0 flex-grow-0 text-base font-normal text-gray-500 blk:text-gray-400')}>App public key:</Text>
-            {publicKeyText}
-          </View>
-        </View>
-      );
-    } else {
-      // have nothing, can retry by re-init iap connection and re-purchase
-      actionPanel = (
-        <View style={tailwind('mt-6')}>
-          <View style={tailwind('flex-row items-center')}>
-            <Svg style={tailwind('flex-shrink-0 flex-grow-0 font-normal text-red-500 blk:text-red-500')} width={20} height={20} viewBox="0 0 20 20" fill="currentColor">
-              <Path fillRule="evenodd" clipRule="evenodd" d="M18 10C18 14.4183 14.4183 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10ZM11 14C11 14.5523 10.5523 15 10 15C9.44772 15 9 14.5523 9 14C9 13.4477 9.44772 13 10 13C10.5523 13 11 13.4477 11 14ZM10 5C9.44772 5 9 5.44772 9 6V10C9 10.5523 9.44772 11 10 11C10.5523 11 11 10.5523 11 10V6C11 5.44772 10.5523 5 10 5Z" />
-            </Svg>
-            <Text style={tailwind('ml-1 flex-shrink flex-grow text-base font-normal text-red-600 blk:text-red-500')}>Oops..., something went wrong!</Text>
-          </View>
-          <Text style={tailwind('mt-6 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>Please wait a moment and <Text onPress={onRetryRequestPurchaseBtnClick} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')}>try again</Text>.</Text>
-          <Text style={tailwind('mt-6 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>If the problem persists, please <Text onPress={() => Linking.openURL(DOMAIN_NAME + '/' + HASH_SUPPORT)} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')}>contact us</Text>.</Text>
-        </View>
-      );
-    }
-  } else if (canMakePayments === false) {
-    actionPanel = (
-      <View style={tailwind('mt-6')}>
-        <View style={tailwind('flex-row items-center')}>
-          <Svg style={tailwind('flex-shrink-0 flex-grow-0 font-normal text-gray-400 blk:text-gray-500')} width={20} height={20} viewBox="0 0 20 20" fill="currentColor">
-            <Path fillRule="evenodd" clipRule="evenodd" d="M18 10C18 14.4183 14.4183 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10ZM11 6C11 6.55228 10.5523 7 10 7C9.44772 7 9 6.55228 9 6C9 5.44772 9.44772 5 10 5C10.5523 5 11 5.44772 11 6ZM9 9C8.44772 9 8 9.44772 8 10C8 10.5523 8.44772 11 9 11V14C9 14.5523 9.44772 15 10 15H11C11.5523 15 12 14.5523 12 14C12 13.4477 11.5523 13 11 13V10C11 9.44772 10.5523 9 10 9H9Z" />
-          </Svg>
-          <Text style={tailwind('ml-1 flex-shrink flex-grow text-base font-normal text-gray-500 blk:text-gray-400')}>Cannot subscribe with the current setup of the App Store</Text>
-        </View>
-      </View>
-    );
-  } else {
-    if (productStatus === GET_PRODUCTS_ROLLBACK) {
-      actionPanel = (
-        <View style={tailwind('mt-6')}>
-          <View style={tailwind('flex-row items-center')}>
-            <Svg style={tailwind('flex-shrink-0 flex-grow-0 font-normal text-red-500 blk:text-red-500')} width={20} height={20} viewBox="0 0 20 20" fill="currentColor">
-              <Path fillRule="evenodd" clipRule="evenodd" d="M18 10C18 14.4183 14.4183 18 10 18C5.58172 18 2 14.4183 2 10C2 5.58172 5.58172 2 10 2C14.4183 2 18 5.58172 18 10ZM11 14C11 14.5523 10.5523 15 10 15C9.44772 15 9 14.5523 9 14C9 13.4477 9.44772 13 10 13C10.5523 13 11 13.4477 11 14ZM10 5C9.44772 5 9 5.44772 9 6V10C9 10.5523 9.44772 11 10 11C10.5523 11 11 10.5523 11 10V6C11 5.44772 10.5523 5 10 5Z" />
-            </Svg>
-            <Text style={tailwind('ml-1 flex-shrink flex-grow text-base font-normal text-red-600 blk:text-red-500')}>Oops..., unable to connect to the App Store</Text>
-          </View>
-          <Text style={tailwind('mt-6 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>Please wait a moment and <Text onPress={onRetryGetProductsBtnClick} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')}>try again</Text>.</Text>
-          <Text style={tailwind('mt-6 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>If the problem persists, please <Text onPress={() => Linking.openURL(DOMAIN_NAME + '/' + HASH_SUPPORT)} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')}>contact us</Text>.</Text>
-        </View>
-      );
-    } else {
-      actionPanel = (
-        <View style={tailwind('mt-6 flex-row items-start justify-start border border-transparent py-1')}>
-          <Circle size={20} color={themeMode === BLK_MODE ? 'rgb(156, 163, 175)' : 'rgb(107, 114, 128)'} />
-          <Text style={tailwind('ml-1 text-base font-normal text-gray-500 blk:text-gray-400')}>Loading...</Text>
-        </View>
-      );
-    }
-  }
-
   return (
     <View style={tailwind('mt-6 mb-4 md:mt-0')}>
-      <Text style={tailwind('text-base font-medium leading-4 text-gray-800 blk:text-gray-100')}>Purchase Subscription</Text>
-      <Text style={tailwind('mt-4 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>Brace.to is free, and we offer a paid subscription for using extra features. It&apos;s our intention to never show advertisements, and we don&apos;t rent, sell, or share your information with other companies. Our optional paid subscription is the only way we make money.</Text>
-      <Text style={tailwind('mt-4 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>Please support us and unlock extra features:</Text>
-      <View style={tailwind('pt-3 lg:flex-row lg:justify-between lg:pt-5')}>
-        <View style={tailwind('flex-row items-center justify-start')}>
-          <Svg style={tailwind('flex-shrink-0 flex-grow-0 font-normal text-green-600 blk:text-green-400')} width={20} height={20} viewBox="0 0 20 20" fill="currentColor">
-            <Path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd" />
-          </Svg>
-          <Text style={tailwind('ml-3 text-base font-medium text-gray-500 blk:text-gray-400')}>Tags</Text>
-        </View>
-        <View style={tailwind('flex-row items-center justify-start pt-2 lg:pt-0')}>
-          <Svg style={tailwind('flex-shrink-0 flex-grow-0 font-normal text-green-600 blk:text-green-400')} width={20} height={20} viewBox="0 0 20 20" fill="currentColor">
-            <Path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd" />
-          </Svg>
-          <Text style={tailwind('ml-3 text-base font-medium text-gray-500 blk:text-gray-400')}>Lock lists</Text>
-        </View>
-        <View style={tailwind('flex-row items-center justify-start pt-2 lg:pt-0')}>
-          <Svg style={tailwind('flex-shrink-0 flex-grow-0 font-normal text-green-600 blk:text-green-400')} width={20} height={20} viewBox="0 0 20 20" fill="currentColor">
-            <Path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd" />
-          </Svg>
-          <Text style={tailwind('ml-3 text-base font-medium text-gray-500 blk:text-gray-400')}>Change title & image</Text>
-        </View>
-      </View>
-      <View style={tailwind('lg:flex-row lg:justify-evenly lg:pt-5')}>
-        <View style={tailwind('flex-row items-center justify-start pt-2 lg:pt-0')}>
-          <Text style={tailwind('hidden flex-shrink-0 flex-grow-0 lg:flex')}>&nbsp;&nbsp;</Text>
-          <Svg style={tailwind('flex-shrink-0 flex-grow-0 font-normal text-green-600 blk:text-green-400')} width={20} height={20} viewBox="0 0 20 20" fill="currentColor">
-            <Path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd" />
-          </Svg>
-          <Text style={tailwind('ml-3 text-base font-medium text-gray-500 blk:text-gray-400')}>Dark appearance</Text>
-        </View>
-        <View style={tailwind('flex-row items-center justify-start pt-2 lg:pt-0')}>
-          <Svg style={tailwind('flex-shrink-0 flex-grow-0 font-normal text-green-600 blk:text-green-400')} width={20} height={20} viewBox="0 0 20 20" fill="currentColor">
-            <Path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd" />
-          </Svg>
-          <Text style={tailwind('ml-3 text-base font-medium text-gray-500 blk:text-gray-400')}>Pin to the top&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</Text>
-        </View>
-      </View>
-      <Text style={tailwind('mt-6 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>Start with a 14-day free trial.</Text>
-      {actionPanel}
-      <Text style={tailwind('mt-6 text-sm font-normal leading-6.5 text-gray-400 blk:text-gray-500')}>By subscribing, you agree to our <Text onPress={() => Linking.openURL(DOMAIN_NAME + '/' + HASH_TERMS)} style={tailwind('text-sm font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')}>Terms of Service</Text> and <Text onPress={() => Linking.openURL(DOMAIN_NAME + '/' + HASH_PRIVACY)} style={tailwind('text-sm font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')}>Privacy Policy</Text>. Only one free trial per user; the App Store&apos;s Terms and Conditions apply.</Text>
-      <Text style={tailwind('mt-4 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>If you&apos;ve completed the payment or already purchased the subscription, try <Text onPress={onToRestoreIapViewBtnClick} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')}>Restore purchases</Text></Text>
+      <Text style={tailwind('text-base font-medium leading-4 text-gray-800 blk:text-gray-100')}>Every extra feature is free</Text>
+      <Text style={tailwind('mt-4 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>Brace.to closes on {CLOSURE_DATE}, so we no longer sell subscriptions. Until then, every extra feature is free for everyone: tags, lock lists, change title & image, dark appearance, and pin to the top.</Text>
+      <Text style={tailwind('mt-4 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>To keep your links, export them in Settings → Data → Export All Data, and <Text onPress={() => Linking.openURL(IMPORT_GUIDE_URL)} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')} accessibilityRole="link">import the file into Bracemark</Text>, the successor to Brace.to.</Text>
+      <Text style={tailwind('mt-4 text-base font-normal leading-6.5 text-gray-500 blk:text-gray-400')}>If you&apos;ve purchased a subscription, you can still <Text onPress={onToRestoreIapViewBtnClick} style={tailwind('text-base font-normal leading-6.5 text-gray-500 underline blk:text-gray-400')}>Restore purchases</Text></Text>
     </View>
   );
 };

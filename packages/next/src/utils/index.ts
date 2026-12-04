@@ -18,7 +18,7 @@ import {
   DIED_MOVING, DIED_REMOVING, DIED_DELETING, COLOR, PATTERN, IMAGE, BG_COLOR_STYLES,
   PATTERNS, VALID_URL, NO_URL, ASK_CONFIRM_URL, VALID_LIST_NAME, NO_LIST_NAME,
   TOO_LONG_LIST_NAME, DUPLICATE_LIST_NAME, COM_BRACEDOTTO_SUPPORTER, ACTIVE, NO_RENEW,
-  GRACE, ON_HOLD, PAUSED, UNKNOWN, CD_ROOT, MODE_EDIT, MAX_TRY, EXTRACT_INVALID_URL,
+  GRACE, ON_HOLD, PAUSED, CD_ROOT, MODE_EDIT, MAX_TRY, EXTRACT_INVALID_URL,
   VALID_PASSWORD, NO_PASSWORD, CONTAIN_SPACES_PASSWORD, TOO_LONG_PASSWORD, N_LINKS,
   MY_LIST, TRASH, ARCHIVE, NO_TAG_NAME, TOO_LONG_TAG_NAME, DUPLICATE_TAG_NAME,
   VALID_TAG_NAME, LOCKED, UNLOCKED,
@@ -1140,15 +1140,9 @@ export const getNormalizedPurchases = (purchases) => {
 };
 
 export const doEnableExtraFeatures = (purchases) => {
-  // If just purchased, enable extra features.
-  // Can have pro features or premium features that not included here,
-  //   just don't use this function to enable the features.
-  const purchase = getLatestPurchase(purchases);
-
-  if (!purchase) return false;
-  if ([ACTIVE, NO_RENEW, GRACE].includes(purchase.status)) return true;
-  if (purchase.status === UNKNOWN) return null;
-  return false;
+  // Brace.to closes on 31 December 2027, and subscriptions are no longer sold,
+  //   so every extra feature is free for everyone, with or without a purchase.
+  return true;
 };
 
 export const createLinkFPath = (listName, id = null) => {

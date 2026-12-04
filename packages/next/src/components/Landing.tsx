@@ -39,6 +39,7 @@ import kindWordsGX from '../images/kind_words_godfred_xcuz.jpg';
 import kindWordsMA from '../images/kind_words_moses_adang.jpg';
 import kindWordsPF from '../images/kind_words_paul_f.jpg';
 import kindWordsSR from '../images/kind_words_santiago_rivera.png';
+import { CLOSURE_DATE, IMPORT_GUIDE_URL, POST_URL } from './ClosureNotice';
 
 const SignUpPopup = dynamic(() => import('./SignUpPopup'), { ssr: false });
 const SignInPopup = dynamic(() => import('./SignInPopup'), { ssr: false });
@@ -104,9 +105,9 @@ class Landing extends React.PureComponent<any, any> {
       <React.Fragment>
         <TopBar rightPane={isUserSignedIn ? SHOW_BLANK : SHOW_SIGN_IN} />
         <div className={tailwind('mx-auto flow-root w-full max-w-6xl bg-white')}>
-          <aside aria-label="Bracemark, the successor to Brace.to" className={tailwind('px-4 pt-4 md:px-6 lg:px-8')}>
+          <aside aria-label="Brace.to is closing" className={tailwind('px-4 pt-4 md:px-6 lg:px-8')}>
             <div className={tailwind('rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 md:flex md:items-center md:justify-between')}>
-              <p className={tailwind('text-base text-gray-600 md:pr-6')}><span className={tailwind('font-medium text-gray-900')}>Bracemark is the successor to Brace.to</span>, made by the same team. It’s a new end-to-end encrypted bookmark manager, and it can <a className={tailwind('rounded-xs font-medium text-gray-900 underline focus:outline-none focus:ring')} href="https://bracemark.com/docs/import-from-brace-to" target="_blank" rel="noreferrer">import your links from Brace.to</a>. Brace.to still runs today.</p>
+              <p className={tailwind('text-base text-gray-600 md:pr-6')}><span className={tailwind('font-medium text-gray-900')}>Brace.to closes on {CLOSURE_DATE}.</span> Sign-ups and subscriptions have stopped. If you already use Brace.to, it keeps working until then, and every extra feature is free (<a className={tailwind('rounded-xs font-medium text-gray-900 underline focus:outline-none focus:ring')} href={POST_URL} target="_blank" rel="noreferrer">read why we’re closing</a>). Bracemark is the successor to Brace.to, made by the same team. It’s an end-to-end encrypted bookmark manager, and it can <a className={tailwind('rounded-xs font-medium text-gray-900 underline focus:outline-none focus:ring')} href={IMPORT_GUIDE_URL} target="_blank" rel="noreferrer">import your links from Brace.to</a>.</p>
               <a className={tailwind('mt-2 inline-block shrink-0 rounded-xs font-medium text-gray-900 underline focus:outline-none focus:ring md:mt-0')} href="https://bracemark.com" target="_blank" rel="noreferrer">Visit bracemark.com →</a>
             </div>
           </aside>
