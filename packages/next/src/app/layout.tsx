@@ -20,12 +20,17 @@ export const viewport = {
   ],
 };
 
+// What search results and shared links show. The date is also CLOSURE_DATE in
+//   components/ClosureNotice.tsx; change both together.
+const TITLE = 'Brace.to is closing — save links with Bracemark';
+const DESCRIPTION = 'Brace.to closes on 31 December 2027 and takes no new accounts. Its successor is Bracemark, an end-to-end encrypted bookmark manager that can import your links.';
+
 export const metadata: Metadata = {
-  title: 'Brace.to - Save links to visit later',
-  description: 'Save links to everything and visit them later easily, anytime, on any device, with Web3 technology that empowers you to truly own your account and data.',
+  title: TITLE,
+  description: DESCRIPTION,
   openGraph: {
-    title: 'Brace.to - Save links to visit later',
-    description: 'Save links to everything and visit them later easily, anytime, on any device, with Web3 technology that empowers you to truly own your account and data.',
+    title: TITLE,
+    description: DESCRIPTION,
     images: [
       {
         url: 'https://brace.to/twitter-card-image-pattern5.png',
@@ -36,8 +41,8 @@ export const metadata: Metadata = {
     type: 'website',
   },
   twitter: {
-    title: 'Brace.to - Save links to visit later',
-    description: 'Save links to everything and visit them later easily, anytime, on any device, with Web3 technology that empowers you to truly own your account and data.',
+    title: TITLE,
+    description: DESCRIPTION,
     images: ['https://brace.to/twitter-card-image-pattern5.png'],
     card: 'summary_large_image',
     site: '@bracedotto',
